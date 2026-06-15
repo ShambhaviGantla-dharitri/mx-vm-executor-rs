@@ -19,6 +19,9 @@ pub fn with_service<R, F: FnOnce(&mut dyn ExecutorService) -> R>(f: F) -> R {
 #[cfg(test)]
 pub mod test {
     use super::*;
+    use std::sync::Mutex;
+
+    pub static LAST_ERROR_TEST_MUTEX: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_singleton_last_error() {
