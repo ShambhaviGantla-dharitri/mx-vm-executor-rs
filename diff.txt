@@ -1,0 +1,318 @@
+diff --git a/.github/workflows/libvmexeccapi-build-linux-arm64.yml b/.github/workflows/libvmexeccapi-build-linux-arm64.yml
+index ca48ad3..f5094af 100644
+--- a/.github/workflows/libvmexeccapi-build-linux-arm64.yml
++++ b/.github/workflows/libvmexeccapi-build-linux-arm64.yml
+@@ -3,7 +3,7 @@ name: libvmexeccapi-build-linux-arm64
+ on:
+   push:
+     branches:
+-      - shan-main
++      - master
+   workflow_dispatch:
+   pull_request:
+ 
+diff --git a/.github/workflows/libvmexeccapi-build.yml b/.github/workflows/libvmexeccapi-build.yml
+index 073c4c9..c164325 100644
+--- a/.github/workflows/libvmexeccapi-build.yml
++++ b/.github/workflows/libvmexeccapi-build.yml
+@@ -3,7 +3,7 @@ name: libvmexeccapi-build
+ on:
+   push:
+     branches:
+-      - shan-main
++      - master
+   pull_request:
+ 
+ env:
+diff --git a/.github/workflows/rust-ci.yml b/.github/workflows/rust-ci.yml
+index 1874632..a11557f 100644
+--- a/.github/workflows/rust-ci.yml
++++ b/.github/workflows/rust-ci.yml
+@@ -3,7 +3,7 @@ name: Builds and tests
+ on:
+   push:
+     branches:
+-      - shan-main
++      - master
+   pull_request:
+ 
+ jobs:
+diff --git a/c-api/src/capi_error.rs b/c-api/src/capi_error.rs
+index 3047eca..7686617 100644
+--- a/c-api/src/capi_error.rs
++++ b/c-api/src/capi_error.rs
+@@ -2,7 +2,6 @@
+ 
+ // use crate::service::with_service;
+ use libc::{c_char, c_int};
+-
+ use multiversx_chain_vm_executor_wasmer::with_last_error;
+ 
+ use crate::{string_copy_str, string_length_str};
+diff --git a/c-api/src/capi_mem_conversion.rs b/c-api/src/capi_mem_conversion.rs
+index b53082c..b42e092 100644
+--- a/c-api/src/capi_mem_conversion.rs
++++ b/c-api/src/capi_mem_conversion.rs
+@@ -16,7 +16,7 @@ pub(crate) fn mem_ptr_to_i32(mem_ptr: MemPtr) -> i32 {
+ }
+ 
+ pub(crate) fn mem_length_to_i32(mem_length: MemLength) -> i32 {
+-     match i32::try_from(mem_length) {
++    match i32::try_from(mem_length) {
+         Ok(value) => value,
+         Err(_) => {
+             set_last_error(format!("{MEM_LENGTH_OUT_OF_RANGE}: {mem_length}"));
+@@ -28,9 +28,10 @@ pub(crate) fn mem_length_to_i32(mem_length: MemLength) -> i32 {
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+-use multiversx_chain_vm_executor_wasmer::with_last_error;
++    use multiversx_chain_vm_executor_wasmer::with_last_error;
+ 
+     use crate::service_singleton::test::LAST_ERROR_TEST_MUTEX;
++
+     #[test]
+     fn mem_ptr_to_i32_accepts_representable_values() {
+         assert_eq!(mem_ptr_to_i32(0), 0);
+@@ -42,7 +43,7 @@ use multiversx_chain_vm_executor_wasmer::with_last_error;
+     #[test]
+     #[cfg(target_pointer_width = "64")]
+     fn mem_ptr_to_i32_rejects_values_above_i32_max() {
+-         let _guard = LAST_ERROR_TEST_MUTEX.lock().unwrap();
++        let _guard = LAST_ERROR_TEST_MUTEX.lock().unwrap();
+         let value = i32::MAX as MemPtr + 1;
+ 
+         assert_eq!(mem_ptr_to_i32(value), INVALID_BRIDGE_MEMORY_VALUE);
+@@ -72,7 +73,7 @@ use multiversx_chain_vm_executor_wasmer::with_last_error;
+     }
+ 
+     #[test]
+-   #[cfg(target_pointer_width = "64")]
++    #[cfg(target_pointer_width = "64")]
+     fn mem_length_to_i32_rejects_values_above_i32_max() {
+         let _guard = LAST_ERROR_TEST_MUTEX.lock().unwrap();
+         let value = i32::MAX as MemLength + 1;
+@@ -94,4 +95,4 @@ use multiversx_chain_vm_executor_wasmer::with_last_error;
+             assert_eq!(last_error, format!("{MEM_LENGTH_OUT_OF_RANGE}: {value}"));
+         });
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/c-api/src/capi_vm_hooks.rs b/c-api/src/capi_vm_hooks.rs
+index cf85412..9d169ad 100644
+--- a/c-api/src/capi_vm_hooks.rs
++++ b/c-api/src/capi_vm_hooks.rs
+@@ -9,7 +9,6 @@ use std::ffi::c_void;
+ use multiversx_chain_vm_executor::{MemLength, MemPtr};
+ 
+ use crate::capi_mem_conversion::{mem_length_to_i32, mem_ptr_to_i32};
+-
+ use crate::capi_vm_hook_pointers::vm_exec_vm_hook_c_func_pointers;
+ 
+ #[derive(Debug)]
+@@ -1156,4 +1155,5 @@ impl multiversx_chain_vm_executor::VMHooksLegacy for CapiVMHooks {
+     fn managed_verify_blsaggregated_signature(&self, key_handle: i32, message_handle: i32, sig_handle: i32) -> i32 {
+         (self.c_func_pointers_ptr.managed_verify_blsaggregated_signature_func_ptr)(self.vm_hooks_ptr, key_handle, message_handle, sig_handle)
+     }
++    
+ }
+diff --git a/c-api/src/service_singleton.rs b/c-api/src/service_singleton.rs
+index 77dd795..ce5bb57 100644
+--- a/c-api/src/service_singleton.rs
++++ b/c-api/src/service_singleton.rs
+@@ -25,6 +25,7 @@ pub mod test {
+ 
+     #[test]
+     fn test_singleton_last_error() {
++        let _guard = LAST_ERROR_TEST_MUTEX.lock().unwrap();
+         const SAMPLE_ERROR: &str = "sample error";
+         with_service(|service| service.update_last_error_str(SAMPLE_ERROR.to_string()));
+         let last_error = with_service(|service| service.get_last_error_string());
+diff --git a/vm-executor-experimental/src/we_imports.rs b/vm-executor-experimental/src/we_imports.rs
+index 5eb2040..f0606ab 100644
+--- a/vm-executor-experimental/src/we_imports.rs
++++ b/vm-executor-experimental/src/we_imports.rs
+@@ -7,9 +7,9 @@
+ #![allow(clippy::too_many_arguments)]
+ 
+ use multiversx_chain_vm_executor::VMHooksEarlyExit;
+-use wasmer::{imports, Function, FunctionEnv, FunctionEnvMut, Imports, Store};
++use wasmer::{Function, FunctionEnv, FunctionEnvMut, Imports, Store, imports};
+ 
+-use crate::we_vm_hooks::{convert_mem_length, convert_mem_ptr, with_vm_hooks, VMHooksWrapper};
++use crate::we_vm_hooks::{VMHooksWrapper, convert_mem_length, convert_mem_ptr, with_vm_hooks};
+ 
+ #[rustfmt::skip]
+ fn wasmer_import_get_gas_left(env: FunctionEnvMut<VMHooksWrapper>) -> Result<i64, VMHooksEarlyExit> {
+@@ -1406,6 +1406,8 @@ fn wasmer_import_managed_verify_blsaggregated_signature(env: FunctionEnvMut<VMHo
+     with_vm_hooks(env, |vh| vh.managed_verify_blsaggregated_signature(key_handle, message_handle, sig_handle))
+ }
+ 
++
++
+ pub fn generate_import_object(store: &mut Store, vh_wrapper: VMHooksWrapper) -> Imports {
+     let function_env = FunctionEnv::new(store, vh_wrapper);
+ 
+@@ -1690,6 +1692,7 @@ pub fn generate_import_object(store: &mut Store, vh_wrapper: VMHooksWrapper) ->
+             "managedVerifySecp256r1" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_verify_secp256r1),
+             "managedVerifyBLSSignatureShare" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_verify_blssignature_share),
+             "managedVerifyBLSAggregatedSignature" => Function::new_typed_with_env(store, &function_env, wasmer_import_managed_verify_blsaggregated_signature),
++            
+ 
+         }
+     }
+diff --git a/vm-executor-wasmer/src/cache_envelope.rs b/vm-executor-wasmer/src/cache_envelope.rs
+index e13e24c..a7e49a6 100644
+--- a/vm-executor-wasmer/src/cache_envelope.rs
++++ b/vm-executor-wasmer/src/cache_envelope.rs
+@@ -198,4 +198,4 @@ mod tests {
+ 
+         assert_eq!(err.to_string(), CACHE_ENVELOPE_TOO_SHORT);
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/vm-executor-wasmer/src/new_traits/wasmer_prod_instance_state.rs b/vm-executor-wasmer/src/new_traits/wasmer_prod_instance_state.rs
+index 13caa16..50a3d92 100644
+--- a/vm-executor-wasmer/src/new_traits/wasmer_prod_instance_state.rs
++++ b/vm-executor-wasmer/src/new_traits/wasmer_prod_instance_state.rs
+@@ -1,6 +1,6 @@
+ use crate::WasmerInstance;
+ use crate::executor_interface::{
+-     BreakpointValueLegacy, ExecutorError, InstanceLegacy, InstanceState, MemLength, MemPtr,
++    BreakpointValueLegacy, ExecutorError, InstanceLegacy, InstanceState, MemLength, MemPtr,
+     VMHooksEarlyExit,
+ };
+ 
+diff --git a/vm-executor-wasmer/src/wasmer_imports.rs b/vm-executor-wasmer/src/wasmer_imports.rs
+index d9e62fb..a3415f5 100644
+--- a/vm-executor-wasmer/src/wasmer_imports.rs
++++ b/vm-executor-wasmer/src/wasmer_imports.rs
+@@ -6,7 +6,7 @@
+ 
+ #![allow(clippy::too_many_arguments)]
+ 
+-use wasmer::{imports, Function, ImportObject, Store};
++use wasmer::{Function, ImportObject, Store, imports};
+ 
+ use crate::wasmer_vm_hooks::VMHooksWrapper;
+ 
+@@ -1405,6 +1405,8 @@ fn wasmer_import_managed_verify_blsaggregated_signature(env: &VMHooksWrapper, ke
+     env.vm_hooks.managed_verify_blsaggregated_signature(key_handle, message_handle, sig_handle)
+ }
+ 
++
++
+ pub fn generate_import_object(store: &Store, env: &VMHooksWrapper) -> ImportObject {
+     imports! {
+         "env" => {
+@@ -1687,6 +1689,7 @@ pub fn generate_import_object(store: &Store, env: &VMHooksWrapper) -> ImportObje
+             "managedVerifySecp256r1" => Function::new_native_with_env(store, env.clone(), wasmer_import_managed_verify_secp256r1),
+             "managedVerifyBLSSignatureShare" => Function::new_native_with_env(store, env.clone(), wasmer_import_managed_verify_blssignature_share),
+             "managedVerifyBLSAggregatedSignature" => Function::new_native_with_env(store, env.clone(), wasmer_import_managed_verify_blsaggregated_signature),
++            
+ 
+         }
+     }
+diff --git a/vm-executor-wasmer/src/wasmer_instance.rs b/vm-executor-wasmer/src/wasmer_instance.rs
+index 10c321a..8d2bee8 100644
+--- a/vm-executor-wasmer/src/wasmer_instance.rs
++++ b/vm-executor-wasmer/src/wasmer_instance.rs
+@@ -29,7 +29,7 @@ const MEMORY_RANGE_OUT_OF_BOUNDS: &str = "memory range out of bounds";
+ 
+ pub struct WasmerInstance {
+     pub(crate) wasmer_instance: wasmer::Instance,
+-   memory_name: String,
++    memory_name: String,
+     compilation_options_fingerprint: u64,
+     early_exit_cell: RefCell<Option<VMHooksEarlyExit>>,
+ }
+diff --git a/vm-executor-wasmer/src/wasmer_service.rs b/vm-executor-wasmer/src/wasmer_service.rs
+index 890d2cf..62c6886 100644
+--- a/vm-executor-wasmer/src/wasmer_service.rs
++++ b/vm-executor-wasmer/src/wasmer_service.rs
+@@ -10,6 +10,9 @@ static LAST_ERROR: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new(String:
+ 
+ #[derive(Default)]
+ pub struct BasicExecutorService {
++    // Retained for source compatibility with callers that construct the
++    // service directly. The synchronized process-wide slot below is the
++    // authoritative C-API diagnostic state.
+     pub last_error: String,
+ }
+ 
+diff --git a/vm-executor-wasmer/tests/common/test_instance.rs b/vm-executor-wasmer/tests/common/test_instance.rs
+index e645e1f..1ec88f9 100644
+--- a/vm-executor-wasmer/tests/common/test_instance.rs
++++ b/vm-executor-wasmer/tests/common/test_instance.rs
+@@ -28,4 +28,4 @@ pub fn test_executor()
+     service
+         .new_executor(Box::new(VMHooksLegacyDefault))
+         .unwrap()
+-}
+\ No newline at end of file
++}
+diff --git a/vm-executor/src/breakpoint_value.rs b/vm-executor/src/breakpoint_value.rs
+index 99babd2..4dcfa4c 100644
+--- a/vm-executor/src/breakpoint_value.rs
++++ b/vm-executor/src/breakpoint_value.rs
+@@ -1,3 +1,9 @@
++/// Represents the reason why execution of a WASM instance was interrupted.
++///
++/// Used by the legacy executor interface to communicate breakpoint causes
++/// between the WASM runtime and the high-level VM.
++///
++/// TODO: move to wasmer-prod, and hide it from the VM implementation.
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub enum BreakpointValueLegacy {
+     /// Lack of a breakpoint
+diff --git a/vm-executor/src/new_traits/vm_hooks_legacy_adapter.rs b/vm-executor/src/new_traits/vm_hooks_legacy_adapter.rs
+index a1c46aa..b6206b5 100644
+--- a/vm-executor/src/new_traits/vm_hooks_legacy_adapter.rs
++++ b/vm-executor/src/new_traits/vm_hooks_legacy_adapter.rs
+@@ -1162,4 +1162,6 @@ impl<VH: VMHooksSetEarlyExit> VMHooksLegacy for VMHooksLegacyAdapter<VH> {
+     fn managed_verify_blsaggregated_signature(&self, key_handle: i32, message_handle: i32, sig_handle: i32) -> i32 {
+         self.adapt_vm_hooks(|inner| VMHooks::managed_verify_blsaggregated_signature(inner, key_handle, message_handle, sig_handle))
+     }
++
++   
+ }
+diff --git a/vm-executor/src/new_traits/vm_hooks_new.rs b/vm-executor/src/new_traits/vm_hooks_new.rs
+index 629d354..bbd7b29 100644
+--- a/vm-executor/src/new_traits/vm_hooks_new.rs
++++ b/vm-executor/src/new_traits/vm_hooks_new.rs
+@@ -288,6 +288,7 @@ pub trait VMHooks: core::fmt::Debug {
+     fn managed_verify_secp256r1(&mut self, key_handle: i32, message_handle: i32, sig_handle: i32) -> Result<i32, VMHooksEarlyExit>;
+     fn managed_verify_blssignature_share(&mut self, key_handle: i32, message_handle: i32, sig_handle: i32) -> Result<i32, VMHooksEarlyExit>;
+     fn managed_verify_blsaggregated_signature(&mut self, key_handle: i32, message_handle: i32, sig_handle: i32) -> Result<i32, VMHooksEarlyExit>;
++   
+ }
+ 
+ /// Dummy implementation for VMHooks. Can be used as placeholder, or in tests.
+@@ -1691,4 +1692,6 @@ impl VMHooks for VMHooksDefault {
+         println!("Called: managed_verify_blsaggregated_signature");
+         Ok(0)
+     }
++
++    
+ }
+diff --git a/vm-executor/src/vm_hooks.rs b/vm-executor/src/vm_hooks.rs
+index 3d336f2..e6162c1 100644
+--- a/vm-executor/src/vm_hooks.rs
++++ b/vm-executor/src/vm_hooks.rs
+@@ -292,6 +292,7 @@ pub trait VMHooksLegacy: core::fmt::Debug {
+     fn managed_verify_secp256r1(&self, key_handle: i32, message_handle: i32, sig_handle: i32) -> i32;
+     fn managed_verify_blssignature_share(&self, key_handle: i32, message_handle: i32, sig_handle: i32) -> i32;
+     fn managed_verify_blsaggregated_signature(&self, key_handle: i32, message_handle: i32, sig_handle: i32) -> i32;
++    
+ }
+ 
+ /// Dummy implementation for VMHooks. Can be used as placeholder, or in tests.
+@@ -1597,4 +1598,6 @@ impl VMHooksLegacy for VMHooksLegacyDefault {
+         println!("Called: managed_verify_blsaggregated_signature");
+         0
+     }
++
++    
+ }

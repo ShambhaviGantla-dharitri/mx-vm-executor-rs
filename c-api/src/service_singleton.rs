@@ -25,6 +25,7 @@ pub mod test {
 
     #[test]
     fn test_singleton_last_error() {
+        let _guard = LAST_ERROR_TEST_MUTEX.lock().unwrap();
         const SAMPLE_ERROR: &str = "sample error";
         with_service(|service| service.update_last_error_str(SAMPLE_ERROR.to_string()));
         let last_error = with_service(|service| service.get_last_error_string());
