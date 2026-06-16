@@ -3,7 +3,7 @@ name: libvmexeccapi-build-linux-arm64
 on:
   push:
     branches:
-      - NewArc
+      - shan-main
   workflow_dispatch:
   pull_request:
 

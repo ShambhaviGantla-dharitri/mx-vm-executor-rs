@@ -3,7 +3,7 @@ name: Builds and tests
 on:
   push:
     branches:
-      - NewArc
+      - shan-main
   pull_request:
 
 jobs:
